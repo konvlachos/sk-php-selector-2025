@@ -11,7 +11,7 @@ PHPRC=/usr/local/lib
 export PHPRC
 export PHP_FCGI_MAX_REQUESTS=500
 export PHP_FCGI_CHILDREN=10
-exec  /usr/bin/php74-cgi
+exec /usr/bin/php74-cgi
 "
 wrapper_dir="$home_dir/$user/web/$domain/cgi-bin"
 wrapper_file="$wrapper_dir/fcgi-starter"

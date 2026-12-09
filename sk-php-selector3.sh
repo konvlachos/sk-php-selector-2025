@@ -35,15 +35,15 @@ if [ ! -e /usr/local/vesta/data/templates/web/httpd/sk-php${1}.stpl ]; then
     ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.stpl /usr/local/vesta/data/templates/web/httpd/sk-php${1}.stpl
 fi
 if [ ! -e /usr/local/vesta/data/templates/web/httpd/sk-php${1}.tpl ]; then
-    ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php${1}.tpl 
+    ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php${1}.tpl
 fi
 if [ -e /etc/opt/remi/php${1}/php.ini ] && [ ! -e /etc/php${1}.ini ]; then
     ln -s /etc/opt/remi/php${1}/php.ini /etc/php${1}.ini
-    ln -s  /etc/opt/remi/php${1}/php.d /etc/php${1}.d
+    ln -s /etc/opt/remi/php${1}/php.d /etc/php${1}.d
 else
     if [ -e /opt/remi/php${1}/root/etc/php.ini ] && [ ! -e /etc/php${1}.ini ]; then
         ln -s /opt/remi/php${1}/root/etc/php.ini /etc/php${1}.ini
-        ln -s  /opt/remi/php${1}/root/etc/php.d /etc/php${1}.d
+        ln -s /opt/remi/php${1}/root/etc/php.d /etc/php${1}.d
     fi
 fi
 chmod +x /usr/local/vesta/data/templates/web/httpd/sk-php${1}.sh
@@ -62,7 +62,7 @@ if [ "$actual" = "$ver2" ];then
 else
 tput setaf 2
 echo "Instaling PHP $ver2"
-yum install -y  php${ver}-php-pspell php${ver}-php-process php${ver}-php-imap php${ver}-php-xml php${ver}-php-xmlrpc php${ver}-php-pdo php${ver}-php-ldap php${ver}-php-pecl-zip php${ver}-php-common php${ver}-php-gmp php${ver}-php php${ver}-php-mysqlnd php${ver}-php-mbstring php${ver}-php-gd php${ver}-php-tidy php${ver}-php-pecl-memcache --disablerepo="remi-php*" --enablerepo=remi-safe --exclude=php --exclude="php-*" >> $sklog
+yum install -y php${ver}-php-pspell php${ver}-php-process php${ver}-php-imap php${ver}-php-xml php${ver}-php-xmlrpc php${ver}-php-pdo php${ver}-php-ldap php${ver}-php-pecl-zip php${ver}-php-common php${ver}-php-gmp php${ver}-php php${ver}-php-mysqlnd php${ver}-php-mbstring php${ver}-php-gd php${ver}-php-tidy php${ver}-php-pecl-memcache --disablerepo="remi-php*" --enablerepo=remi-safe --exclude=php --exclude="php-*" >> $sklog
 echo "........"
 fixit $ver $ver2
 fi
@@ -107,7 +107,7 @@ if [ -e /etc/redhat-release ];then
 		usage
 		exit 2
 	fi
-	if [[ "$sistema" -eq 7  ||  "$sistema" -eq 6 ]]; then
+	if [[ "$sistema" -eq 7 || "$sistema" -eq 6 ]]; then
 		tput setaf 4
 			echo "You have remi repo installed and run: "
 			cat /etc/redhat-release
@@ -119,7 +119,7 @@ for args in "$@" ; do
 tput setaf 2
 	echo "Actually you runing php $actual, so I will skip it"
 tput sgr0
-		case $args  in
+		case $args in
 			php54) installit 54 5.4 ;;
 			php55) installit 55 5.5 ;;
 			php56) installit 56 5.6 ;;

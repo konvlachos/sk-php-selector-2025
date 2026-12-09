@@ -44,16 +44,16 @@ curl -s https://raw.githubusercontent.com/Skamasle/sk-php-selector/master/sk-php
 
 ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.stpl /usr/local/vesta/data/templates/web/httpd/sk-php80.stpl
 
-ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php80.tpl  
+ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php80.tpl
 
 ln -s /etc/opt/remi/php80/php.ini /etc/php80.ini
 
-ln -s  /etc/opt/remi/php80/php.d /etc/php80.d
+ln -s /etc/opt/remi/php80/php.d /etc/php80.d
 
 chmod +x /usr/local/vesta/data/templates/web/httpd/sk-php80.sh
 tput setaf 1
 echo "PHP 8.0 Ready!"
-tput sgr0 
+tput sgr0
 fi
 }
 
@@ -71,16 +71,16 @@ curl -s https://raw.githubusercontent.com/Skamasle/sk-php-selector/master/sk-php
 
 ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.stpl /usr/local/vesta/data/templates/web/httpd/sk-php70.stpl
 
-ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php70.tpl  
+ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php70.tpl
 
 ln -s /etc/opt/remi/php70/php.ini /etc/php70.ini
 
-ln -s  /etc/opt/remi/php70/php.d /etc/php70.d
+ln -s /etc/opt/remi/php70/php.d /etc/php70.d
 
 chmod +x /usr/local/vesta/data/templates/web/httpd/sk-php70.sh
 tput setaf 1
 echo "PHP 7.0 Ready!"
-tput sgr0 
+tput sgr0
 fi
 }
 function phpinstall71 () {
@@ -97,16 +97,16 @@ curl -s https://raw.githubusercontent.com/Skamasle/sk-php-selector/master/sk-php
 
 ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.stpl /usr/local/vesta/data/templates/web/httpd/sk-php71.stpl
 
-ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php71.tpl  
+ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php71.tpl
 
 ln -s /etc/opt/remi/php71/php.ini /etc/php71.ini
 
-ln -s  /etc/opt/remi/php71/php.d /etc/php71.d
+ln -s /etc/opt/remi/php71/php.d /etc/php71.d
 
 chmod +x /usr/local/vesta/data/templates/web/httpd/sk-php71.sh
 tput setaf 1
 echo "PHP 7.1 Ready!"
-tput sgr0 
+tput sgr0
 fi
 }
 
@@ -124,16 +124,16 @@ curl -s https://raw.githubusercontent.com/Skamasle/sk-php-selector/master/sk-php
 
 ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.stpl /usr/local/vesta/data/templates/web/httpd/sk-php72.stpl
 
-ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php72.tpl  
+ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php72.tpl
 
 ln -s /etc/opt/remi/php72/php.ini /etc/php72.ini
 
-ln -s  /etc/opt/remi/php72/php.d /etc/php72.d
+ln -s /etc/opt/remi/php72/php.d /etc/php72.d
 
 chmod +x /usr/local/vesta/data/templates/web/httpd/sk-php72.sh
 tput setaf 1
 echo "PHP 7.2 Ready!"
-tput sgr0 
+tput sgr0
 fi
 }
 
@@ -151,11 +151,11 @@ curl -s https://raw.githubusercontent.com/Skamasle/sk-php-selector/master/sk-php
 
 ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.stpl /usr/local/vesta/data/templates/web/httpd/sk-php56.stpl
 
-ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php56.tpl 
+ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php56.tpl
 
 ln -s /etc/opt/remi/php56/php.ini /etc/php56.ini
 
-ln -s  /etc/opt/remi/php56/php.d /etc/php56.d
+ln -s /etc/opt/remi/php56/php.d /etc/php56.d
 
 chmod +x /usr/local/vesta/data/templates/web/httpd/sk-php56.sh
 
@@ -179,11 +179,11 @@ curl -s https://raw.githubusercontent.com/Skamasle/sk-php-selector/master/sk-php
 
 ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.stpl /usr/local/vesta/data/templates/web/httpd/sk-php55.stpl
 
-ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php55.tpl 
+ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php55.tpl
 
 ln -s /etc/opt/remi/php55/php.ini /etc/php55.ini
 
-ln -s  /etc/opt/remi/php55/php.d /etc/php55.d
+ln -s /etc/opt/remi/php55/php.d /etc/php55.d
 
 chmod +x /usr/local/vesta/data/templates/web/httpd/sk-php55.sh
 chmod 1733 /opt/remi/php55/root/var/lib/php/session
@@ -199,19 +199,18 @@ echo "Skip php 5.4 actually installed"
 else
 tput setaf 2
 echo "Instaling PHP 5.4"
-yum install -y  php54-php-pspell php54-php-process php54-php-imap php54-php-xml php54-php-xmlrpc php54-php-pdo php54-php-ldap php54-php-pecl-zip php54-php-common php54-php-gmp php54-php php54-php-mcrypt php54-php-mysqlnd php54-php-mbstring php54-php-gd php54-php-tidy php54-php-pecl-memcache --disablerepo="remi-php*" --enablerepo=remi-safe --exclude=php --exclude="php-*" >> $sklog
+yum install -y php54-php-pspell php54-php-process php54-php-imap php54-php-xml php54-php-xmlrpc php54-php-pdo php54-php-ldap php54-php-pecl-zip php54-php-common php54-php-gmp php54-php php54-php-mcrypt php54-php-mysqlnd php54-php-mbstring php54-php-gd php54-php-tidy php54-php-pecl-memcache --disablerepo="remi-php*" --enablerepo=remi-safe --exclude=php --exclude="php-*" >> $sklog
 echo "........"
 
 curl -s https://raw.githubusercontent.com/Skamasle/sk-php-selector/master/sk-php54-centos.sh > /usr/local/vesta/data/templates/web/httpd/sk-php54.sh
 
 ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.stpl /usr/local/vesta/data/templates/web/httpd/sk-php54.stpl
 
-ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl  /usr/local/vesta/data/templates/web/httpd/sk-php54.tpl  
+ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.tpl /usr/local/vesta/data/templates/web/httpd/sk-php54.tpl
 
 ln -s /etc/opt/remi/php54/php.ini /etc/php54.ini
 
-ln -s  /etc/opt/remi/php54/php.d /etc/php54.d
-
+ln -s /etc/opt/remi/php54/php.d /etc/php54.d
 
 chmod +x /usr/local/vesta/data/templates/web/httpd/sk-php54.sh
 tput setaf 1
@@ -221,7 +220,7 @@ fi
 }
 
 if [ -e /etc/redhat-release ];then
-	if [[ "$sistema" -eq 7  ||  "$sistema" -eq 6 ]]; then
+	if [[ "$sistema" -eq 7 || "$sistema" -eq 6 ]]; then
 tput setaf 4
 echo "You have remi repo installed and run: "
 cat /etc/redhat-release

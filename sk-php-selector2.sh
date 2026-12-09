@@ -47,21 +47,21 @@ INCLUDE_EXTRAS=0
 WITH_DEPS=0
 WITH_REDIS_SERVER=0
 
-REQUESTED=()   # versions asked for on the command line (e.g. 74 83)
-FAILED=()      # versions whose PHP binary is missing after install
+REQUESTED=() # versions asked for on the command line (e.g. 74 83)
+FAILED=() # versions whose PHP binary is missing after install
 # ------------------------------------------------------------------------------
 
 # --------------------------- Color functions ----------------------------------
 c_reset(){ tput sgr0 2>/dev/null || true; }
-c_red(){   tput setaf 1 2>/dev/null || true; }
-c_grn(){   tput setaf 2 2>/dev/null || true; }
-c_yel(){   tput setaf 3 2>/dev/null || true; }
-c_blu(){   tput setaf 4 2>/dev/null || true; }
+c_red(){ tput setaf 1 2>/dev/null || true; }
+c_grn(){ tput setaf 2 2>/dev/null || true; }
+c_yel(){ tput setaf 3 2>/dev/null || true; }
+c_blu(){ tput setaf 4 2>/dev/null || true; }
 say(){ echo -e "$*"; }
 info(){ c_blu; say "$*"; c_reset; }
-ok(){   c_grn; say "$*"; c_reset; }
+ok(){ c_grn; say "$*"; c_reset; }
 warn(){ c_yel; say "$*"; c_reset; }
-err(){  c_red; say "$*"; c_reset; }
+err(){ c_red; say "$*"; c_reset; }
 # ------------------------------------------------------------------------------
 
 # ---------------------------- Utility functions ------------------------------
@@ -243,12 +243,9 @@ check_enabled_php_repos(){
 install_redis_server() {
   if ! command -v redis-server >/dev/null 2>&1; then
     info "Installing Redis server..."
-    if yum install -y redis >>"$LOGFILE" 2>&1; then
-      svc_enable_restart redis || true
-      ok "Redis server installed and (attempted) started."
-    else
-      warn "Failed to install Redis (check $LOGFILE)."
-    fi
+    yum install -y redis >>"$LOGFILE" 2>&1 || warn "Failed to install Redis (check $LOGFILE)."
+    svc_enable_restart redis || true
+    ok "Redis server installed and (attempted) started."
   else
     ok "Redis server already installed."
   fi
@@ -278,7 +275,7 @@ PHPRC=/usr/local/lib
 export PHPRC
 export PHP_FCGI_MAX_REQUESTS=500
 export PHP_FCGI_CHILDREN=10
-exec  /usr/bin/php${v}-cgi
+exec /usr/bin/php${v}-cgi
 "
 wrapper_dir="\$home_dir/\$user/web/\$domain/cgi-bin"
 wrapper_file="\$wrapper_dir/fcgi-starter"
@@ -304,13 +301,13 @@ fixit(){
   else
     write_fcgi_trigger "$v"
     link_if_free "${TEMPLATE_DIR_HTTPD}/phpfcgid.stpl" "${TEMPLATE_DIR_HTTPD}/sk-php${v}.stpl"
-    link_if_free "${TEMPLATE_DIR_HTTPD}/phpfcgid.tpl"  "${TEMPLATE_DIR_HTTPD}/sk-php${v}.tpl"
+    link_if_free "${TEMPLATE_DIR_HTTPD}/phpfcgid.tpl" "${TEMPLATE_DIR_HTTPD}/sk-php${v}.tpl"
     [[ -x "/usr/bin/php${v}-cgi" ]] || warn "   /usr/bin/php${v}-cgi missing: sk-php${v} sites will not run (php${v}-php-cli?)."
   fi
 
   local etc; etc="$(scl_etc "$v")"
   [[ -e "${etc}/php.ini" ]] && link_if_free "${etc}/php.ini" "/etc/php${v}.ini"
-  [[ -d "${etc}/php.d" ]]   && link_if_free "${etc}/php.d"   "/etc/php${v}.d"
+  [[ -d "${etc}/php.d" ]] && link_if_free "${etc}/php.d" "/etc/php${v}.d"
   ok "Base templates ready for PHP ${full}."
 }
 # ------------------------------------------------------------------------------
@@ -400,7 +397,9 @@ write_fpm_trigger(){
   local etc var group sys_temp=""
   etc="$(scl_etc "$v")"; var="$(scl_var "$v")"; group="$(web_group)"
   # sys_temp_dir exists since PHP 5.5; an unknown php_admin_value stops FPM.
-  [[ "$v" -ge 55 ]] && sys_temp='php_admin_value[sys_temp_dir] = $tmp_dir'
+  if [[ "$v" -ge 55 ]]; then
+    sys_temp=$'\nphp_admin_value[sys_temp_dir] = $tmp_dir'
+  fi
 
   cat > "$dest" <<EOF
 #!/bin/bash
@@ -440,8 +439,7 @@ pm.process_idle_timeout = 10s
 pm.max_requests = 500
 php_admin_value[open_basedir] = \$web_dir:\$tmp_dir
 php_admin_value[upload_tmp_dir] = \$tmp_dir
-php_admin_value[session.save_path] = \$tmp_dir
-${sys_temp}
+php_admin_value[session.save_path] = \$tmp_dir${sys_temp}
 POOL
 
 if [ -f "\$pool" ] && cmp -s "\$new" "\$pool"; then
@@ -473,18 +471,20 @@ generate_domain_pools(){
   local trigger="${TEMPLATE_DIR_HTTPD}/sk-php${v}-fpm.sh"
   [[ -x "$trigger" ]] || return 0
 
-  local count=0 conf line user domain
-  for conf in "${VESTA_DIR}"/data/users/*/web.conf; do
-    [[ -f "$conf" ]] || continue
-    user="$(basename "$(dirname "$conf")")"
-    while IFS= read -r line; do
-      [[ "$line" == *"TPL='sk-php${v}-fpm'"* ]] || continue
-      domain="$(sed -n "s/.*DOMAIN='\([^']*\)'.*/\1/p" <<<"$line")"
-      [[ -z "$domain" ]] && continue
-      SKPHP_NO_RELOAD=1 "$trigger" "$user" "$domain" "" /home "/home/${user}/web/${domain}/public_html"
-      count=$((count+1))
-    done < "$conf"
-  done
+  local count=0
+
+  while IFS= read -r line; do
+    local conf_file user domain
+    conf_file="${line%%:*}"
+    user="$(echo "$conf_file" | awk -F'/' '{print $(NF-1)}')"
+    domain="$(echo "$line" | sed -n "s/.*DOMAIN='\([^']*\)'.*/\1/p")"
+
+    [[ -z "$domain" || -z "$user" ]] && continue
+    [[ "$line" == *"TPL='sk-php${v}-fpm'"* ]] || continue
+
+    SKPHP_NO_RELOAD=1 "$trigger" "$user" "$domain" "" /home "/home/${user}/web/${domain}/public_html"
+    count=$((count+1))
+  done < <(grep -RH "DOMAIN='" "${VESTA_DIR}"/data/users/*/web.conf 2>/dev/null || true)
 
   ok "Domains on sk-php${v}-fpm: ${count} (pools in $(scl_etc "$v")/php-fpm.d)."
 }
@@ -525,25 +525,25 @@ module_to_pkg(){
   local mod="$2"
 
   case "$mod" in
-    intl)      echo "php${v}-php-intl" ;;
-    imagick)   echo "php${v}-php-pecl-imagick" ;;
-    apcu)      echo "php${v}-php-pecl-apcu" ;;
-    redis)     if [[ "$v" -lt 70 ]]; then echo "php${v}-php-pecl-redis"; else echo "php${v}-php-pecl-redis5"; fi ;;
+    intl) echo "php${v}-php-intl" ;;
+    imagick) echo "php${v}-php-pecl-imagick" ;;
+    apcu) echo "php${v}-php-pecl-apcu" ;;
+    redis) if [[ "$v" -lt 70 ]]; then echo "php${v}-php-pecl-redis"; else echo "php${v}-php-pecl-redis5"; fi ;;
     memcached) echo "php${v}-php-pecl-memcached" ;;
-    memcache)  echo "php${v}-php-pecl-memcache" ;;
+    memcache) echo "php${v}-php-pecl-memcache" ;;
     smbclient) echo "php${v}-php-smbclient" ;;
-    bz2)       echo "php${v}-php-bz2" ;;
-    gmp)       echo "php${v}-php-gmp" ;;
-    ldap)      echo "php${v}-php-ldap" ;;
-    imap)      echo "php${v}-php-imap" ;;
-    tidy)      echo "php${v}-php-tidy" ;;
-    pspell)    echo "php${v}-php-pspell" ;;
-    soap)      echo "php${v}-php-soap" ;;
-    zip)       echo "php${v}-php-pecl-zip" ;;
-    exif)      echo "php${v}-php-exif" ;;
-    fileinfo)  echo "php${v}-php-common" ;;
-    opcache)   if [[ "$v" -lt 55 ]]; then echo "php${v}-php-pecl-zendopcache"; else echo "php${v}-php-opcache"; fi ;;
-    *)         echo "" ;;
+    bz2) echo "php${v}-php-bz2" ;;
+    gmp) echo "php${v}-php-gmp" ;;
+    ldap) echo "php${v}-php-ldap" ;;
+    imap) echo "php${v}-php-imap" ;;
+    tidy) echo "php${v}-php-tidy" ;;
+    pspell) echo "php${v}-php-pspell" ;;
+    soap) echo "php${v}-php-soap" ;;
+    zip) echo "php${v}-php-pecl-zip" ;;
+    exif) echo "php${v}-php-exif" ;;
+    fileinfo) echo "php${v}-php-common" ;;
+    opcache) if [[ "$v" -lt 55 ]]; then echo "php${v}-php-pecl-zendopcache"; else echo "php${v}-php-opcache"; fi ;;
+    *) echo "" ;;
   esac
 }
 
@@ -617,104 +617,116 @@ ensure_required_modules(){
 # ------------------------------------------------------------------------------
 
 # ----------------------------- PHP Installation -------------------------------
-# --force: apply the package's new default configs, keeping a backup of the old.
-apply_rpmnew(){
-  local v="$1" f
-  for f in "$(scl_etc "$v")"/php.d/*.rpmnew; do
-    [[ -f "$f" ]] || continue
-    backup_file "${f%.rpmnew}"
-    mv -f "$f" "${f%.rpmnew}"
-    ok "Applied rpmnew config: ${f%.rpmnew} (old one in ${BACKUP_DIR})"
-  done
-}
-
 install_php_version(){
   local v="$1" full; full="$(to_fullver "$v")"
+  local base="php${v}-php"
 
   say "------------------------------------------------------------------------------"
   info "Installing PHP ${full} (php${v}) — system PHP remains unchanged"
   say "------------------------------------------------------------------------------"
 
-  # Core modules (always installed; includes ownCloud required ones)
-  local core_modules=(
-    "php${v}-php" "php${v}-php-cli" "php${v}-php-common"
-    "php${v}-php-gd" "php${v}-php-mbstring" "php${v}-php-process"
-    "php${v}-php-xml" "php${v}-php-pdo" "php${v}-php-mysqlnd"
-    "php${v}-php-zip" "php${v}-php-opcache" "php${v}-php-soap"
-    "php${v}-php-xmlrpc" "php${v}-php-pecl-apcu"
-  )
-  [[ "$v" -lt 55 ]] && core_modules=("${core_modules[@]/php${v}-php-opcache/php${v}-php-pecl-zendopcache}")
-
-  # Optional “extras” from your flag
-  local extra_modules=(
-    "php${v}-php-pspell" "php${v}-php-imap" "php${v}-php-ldap"
-    "php${v}-php-gmp" "php${v}-php-tidy" "php${v}-php-pecl-memcache"
-    "php${v}-php-pecl-zip"
-  )
-
-  local packages=("${core_modules[@]}")
-  [[ "$INCLUDE_EXTRAS" == "1" ]] && packages+=("${extra_modules[@]}")
-  [[ "$FPM_FLAG" == "1" ]] && packages+=("php${v}-php-fpm")
-
-  local to_install=() installed=() p
-  for p in "${packages[@]}"; do
-    if have_pkg "$p"; then installed+=("$p"); else to_install+=("$p"); fi
-  done
-
-  if [[ ${#to_install[@]} -gt 0 ]]; then
-    info "Installing: ${to_install[*]}"
-    yum_scl install "${to_install[@]}" || warn "yum reported errors for php${v} (see $LOGFILE)."
+  if have_pkg "${base}-common" && [[ "$FORCE_FLAG" != "1" ]] \
+     && { [[ "$FPM_FLAG" != "1" ]] || have_pkg "${base}-fpm"; } \
+     && { [[ "$INCLUDE_EXTRAS" != "1" ]] || have_pkg "${base}-imap"; }; then
+    ok "PHP ${full} already installed under /opt/remi/php${v}/"
   else
-    ok "PHP ${full} packages already installed under /opt/remi/php${v}/"
+    # Core modules (always installed; includes ownCloud required ones)
+    local core_modules=(
+      php${v}-php php${v}-php-cli php${v}-php-common
+      php${v}-php-gd php${v}-php-mbstring php${v}-php-process
+      php${v}-php-xml php${v}-php-pdo php${v}-php-mysqlnd
+      php${v}-php-zip php${v}-php-opcache php${v}-php-soap
+      php${v}-php-xmlrpc php${v}-php-pecl-apcu
+    )
+    # PHP 5.4 has no bundled opcache
+    if [[ "$v" -lt 55 ]]; then
+      core_modules=("${core_modules[@]/php${v}-php-opcache/php${v}-php-pecl-zendopcache}")
+    fi
+
+    # Optional “extras” from your flag
+    local extra_modules=(
+      php${v}-php-pspell php${v}-php-imap php${v}-php-ldap
+      php${v}-php-gmp php${v}-php-tidy php${v}-php-pecl-memcache
+      php${v}-php-pecl-zip
+    )
+
+    local packages=("${core_modules[@]}")
+    if [[ "$INCLUDE_EXTRAS" == "1" ]]; then
+      packages+=("${extra_modules[@]}")
+    fi
+    if [[ "$FPM_FLAG" == "1" ]]; then
+      packages+=(php${v}-php-fpm)
+    fi
+
+    # yum reinstall fails on packages that are not installed: install those,
+    # reinstall the rest (by real name: php83-php-zip is php83-php-pecl-zip)
+    local to_install=() installed=() p name
+    for p in "${packages[@]}"; do
+      if have_pkg "$p"; then
+        name="$(rpm -q --whatprovides --qf '%{NAME}\n' "$p" 2>/dev/null | head -n1 || true)"
+        [[ -n "$name" ]] && installed+=("$name")
+      else
+        to_install+=("$p")
+      fi
+    done
+
+    if [[ ${#to_install[@]} -gt 0 ]]; then
+      info "Installing: ${to_install[*]}"
+      yum_scl install "${to_install[@]}" || warn "yum reported errors for php${v} (see $LOGFILE)."
+    fi
+    if [[ "$FORCE_FLAG" == "1" && ${#installed[@]} -gt 0 ]]; then
+      warn "FORCE mode: Reinstalling PHP ${full} packages"
+      mapfile -t installed < <(printf '%s\n' "${installed[@]}" | sort -u)
+      yum_scl reinstall "${installed[@]}" || warn "yum reinstall reported errors for php${v} (see $LOGFILE)."
+    fi
+
+    local still_missing=()
+    for p in "${packages[@]}"; do
+      have_pkg "$p" || still_missing+=("$p")
+    done
+    if [[ ${#still_missing[@]} -gt 0 ]]; then
+      warn "Not installed (not available or failed): ${still_missing[*]}"
+    fi
+
+    # FORCE: apply .rpmnew configs, keeping a backup of the old ones
+    if [[ "$FORCE_FLAG" == "1" ]]; then
+      for f in "$(scl_etc "$v")"/php.d/*.rpmnew; do
+        [ -f "$f" ] || continue
+        backup_file "${f%.rpmnew}"
+        mv -f "$f" "${f%.rpmnew}"
+        ok "Merged rpmnew config: ${f%.rpmnew} (old one in ${BACKUP_DIR})"
+      done
+    fi
   fi
 
-  if [[ "$FORCE_FLAG" == "1" ]]; then
-    if [[ ${#installed[@]} -gt 0 ]]; then
-      warn "FORCE mode: Reinstalling PHP ${full} packages"
-      # Virtual names (php83-php-zip) cannot be reinstalled; use the real package names.
-      local real=() name
-      for p in "${installed[@]}"; do
-        name="$(rpm -q --whatprovides --qf '%{NAME}\n' "$p" 2>/dev/null | head -n1 || true)"
-        [[ -n "$name" ]] && real+=("$name")
-      done
-      if [[ ${#real[@]} -gt 0 ]]; then
-        mapfile -t real < <(printf '%s\n' "${real[@]}" | sort -u)
-        yum_scl reinstall "${real[@]}" || warn "yum reinstall reported errors for php${v} (see $LOGFILE)."
+  if verify_scl_php "$v"; then
+    ok "Verified SCL binary: /opt/remi/php${v}/root/usr/bin/php"
+    fixit "$v"
+
+    if [[ "$FPM_FLAG" == "1" ]]; then
+      fix_default_www_pool "$v"
+      generate_fpm_templates "$v"
+      generate_domain_pools "$v"
+    fi
+
+    if [[ "$WITH_DEPS" == "1" ]]; then
+      ensure_required_modules "$v"
+    fi
+
+    # Enable and restart FPM service if requested/installed
+    if [[ "$FPM_FLAG" == "1" ]]; then
+      local svc="php${v}-php-fpm"
+      if svc_exists "$svc"; then
+        if check_fpm_config "$v" && svc_enable_restart "$svc"; then
+          ok "Enabled and restarted FPM service: ${svc}"
+        else
+          warn "FPM service ${svc} did not start (see $LOGFILE)."
+        fi
       fi
     fi
-    apply_rpmnew "$v"
-  fi
-
-  local still_missing=()
-  for p in "${packages[@]}"; do have_pkg "$p" || still_missing+=("$p"); done
-  [[ ${#still_missing[@]} -gt 0 ]] && warn "Not installed (not available or failed): ${still_missing[*]}"
-
-  if ! verify_scl_php "$v"; then
+  else
     err "Binary missing for php${v}. Check $LOGFILE."
     FAILED+=("$v")
-    return 0
-  fi
-
-  ok "Verified SCL binary: /opt/remi/php${v}/root/usr/bin/php"
-  fixit "$v"
-
-  if [[ "$WITH_DEPS" == "1" ]]; then
-    ensure_required_modules "$v"
-  fi
-
-  if [[ "$FPM_FLAG" == "1" ]]; then
-    fix_default_www_pool "$v"
-    generate_fpm_templates "$v"
-    generate_domain_pools "$v"
-
-    local svc="php${v}-php-fpm"
-    if svc_exists "$svc"; then
-      if check_fpm_config "$v" && svc_enable_restart "$svc"; then
-        ok "Enabled and restarted FPM service: ${svc}"
-      else
-        warn "FPM service ${svc} did not start (see $LOGFILE)."
-      fi
-    fi
   fi
 }
 
@@ -815,13 +827,13 @@ main(){
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --with-fpm)          FPM_FLAG=1; shift ;;
-      --with-extras)       INCLUDE_EXTRAS=1; shift ;;
-      --with-deps)         WITH_DEPS=1; shift ;;
-      --force)             FORCE_FLAG=1; shift ;;
+      --with-fpm) FPM_FLAG=1; shift ;;
+      --with-extras) INCLUDE_EXTRAS=1; shift ;;
+      --with-deps) WITH_DEPS=1; shift ;;
+      --force) FORCE_FLAG=1; shift ;;
       --with-redis-server) WITH_REDIS_SERVER=1; shift ;;
-      -h|--help)           usage; exit 0 ;;
-      all)                 args+=("${SUPPORTED[@]}"); shift ;;
+      -h|--help) usage; exit 0 ;;
+      all) args+=("${SUPPORTED[@]}"); shift ;;
       php[0-9][0-9])
         v="${1#php}"
         is_supported "$v" || die "PHP ${v:0:1}.${v:1:1} is not supported (supported: ${SUPPORTED[*]})."
