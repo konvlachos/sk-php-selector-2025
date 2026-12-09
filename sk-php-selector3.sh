@@ -10,8 +10,10 @@ echo "I not found remi repo, stop install... "
 exit 2
 fi
 # fix php 8 version detection...
-vp=$(php -v |head -n1 |cut -c5)
-if [ "$vp" -eq 5 ];then
+vp=$(php -v 2>/dev/null |head -n1 |cut -c5)
+if [ -z "$vp" ];then
+	actual=none
+elif [ "$vp" -eq 5 ];then
 	actual=$(php -v| head -n1 | grep --only-matching --perl-regexp "5\.\\d+")
 elif [ "$vp" -eq 7 ];then
 	actual=$(php -v| head -n1 | grep --only-matching --perl-regexp "7\.\\d+")
@@ -25,8 +27,10 @@ exit 4
 fi
 
 fixit () {
-# Temporary the resource from my personal Github repo.
-curl -s https://raw.githubusercontent.com/samaphp/sk-php-selector/master/sk-php${1}-centos.sh > /usr/local/vesta/data/templates/web/httpd/sk-php${1}.sh
+if ! curl -fsS https://raw.githubusercontent.com/Skamasle/sk-php-selector/master/sk-php${1}-centos.sh -o /usr/local/vesta/data/templates/web/httpd/sk-php${1}.sh; then
+    echo "Could not download the sk-php${1} template script, PHP ${ver2} template not ready"
+    return 1
+fi
 if [ ! -e /usr/local/vesta/data/templates/web/httpd/sk-php${1}.stpl ]; then
     ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.stpl /usr/local/vesta/data/templates/web/httpd/sk-php${1}.stpl
 fi
@@ -38,8 +42,8 @@ if [ -e /etc/opt/remi/php${1}/php.ini ] && [ ! -e /etc/php${1}.ini ]; then
     ln -s  /etc/opt/remi/php${1}/php.d /etc/php${1}.d
 else
     if [ -e /opt/remi/php${1}/root/etc/php.ini ] && [ ! -e /etc/php${1}.ini ]; then
-        ln -s /etc/opt/remi/php${1}/php.ini /etc/php${1}.ini
-        ln -s  /etc/opt/remi/php${1}/php.d /etc/php${1}.d
+        ln -s /opt/remi/php${1}/root/etc/php.ini /etc/php${1}.ini
+        ln -s  /opt/remi/php${1}/root/etc/php.d /etc/php${1}.d
     fi
 fi
 chmod +x /usr/local/vesta/data/templates/web/httpd/sk-php${1}.sh
@@ -53,12 +57,12 @@ installit() {
 ver=$1
 ver2=$2
 
-if [ $actual = $ver2 ];then
+if [ "$actual" = "$ver2" ];then
     echo "Skip php $ver2 actually installed"
 else
 tput setaf 2
 echo "Instaling PHP $ver2"
-yum install -y  php${ver}-php-pspell php${ver}-php-process php${ver}-php-imap php${ver}-php-xml php${ver}-php-xmlrpc php${ver}-php-pdo php${ver}-php-ldap php${ver}-php-pecl-zip php${ver}-php-common php${ver}-php-gmp php${ver}-php php${ver}-php-mysqlnd php${ver}-php-mbstring php${ver}-php-gd php${ver}-php-tidy php${ver}-php-pecl-memcache --enablerepo=remi >> $sklog
+yum install -y  php${ver}-php-pspell php${ver}-php-process php${ver}-php-imap php${ver}-php-xml php${ver}-php-xmlrpc php${ver}-php-pdo php${ver}-php-ldap php${ver}-php-pecl-zip php${ver}-php-common php${ver}-php-gmp php${ver}-php php${ver}-php-mysqlnd php${ver}-php-mbstring php${ver}-php-gd php${ver}-php-tidy php${ver}-php-pecl-memcache --disablerepo="remi-php*" --enablerepo=remi-safe --exclude=php --exclude="php-*" >> $sklog
 echo "........"
 fixit $ver $ver2
 fi
@@ -76,6 +80,9 @@ tput sgr0
     installit 73 7.3
     installit 74 7.4
     installit 80 8.0
+    installit 81 8.1
+    installit 82 8.2
+    installit 83 8.3
 }
 usage () {
 tput setaf 1
@@ -90,7 +97,7 @@ tput sgr0
 echo "bash $0 all"
 tput setaf 1
     echo "###############################################"
-	echo "Supported Versions: 54, 55, 56, 70, 71, 72, 73, 80"
+	echo "Supported Versions: 54, 55, 56, 70, 71, 72, 73, 74, 80, 81, 82, 83"
     echo "###############################################"
 tput sgr0
 }
@@ -122,6 +129,9 @@ tput sgr0
             php73) installit 73 7.3 ;;
             php74) installit 74 7.4 ;;
             php80) installit 80 8.0 ;;
+            php81) installit 81 8.1 ;;
+            php82) installit 82 8.2 ;;
+            php83) installit 83 8.3 ;;
 			all) all ;;
 	  esac
 done

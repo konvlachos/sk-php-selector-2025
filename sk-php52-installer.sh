@@ -13,12 +13,17 @@ else
 	exit 1
 fi	
 
-cd /usr/local/src
+cd /usr/local/src || exit 1
 
-wget http://mirror.skamasle.com/vestacp/PHP/bin/php-5.2.17.tar.gz
+# mirror.skamasle.com is gone; php.net keeps old releases on museum.php.net
+wget -O php-5.2.17.tar.gz https://museum.php.net/php5/php-5.2.17.tar.gz
+if ! echo "04d321d5aeb9d3a051233dbd24220ef1  php-5.2.17.tar.gz" | md5sum -c -; then
+	echo "php-5.2.17.tar.gz download failed or checksum does not match php.net, stop"
+	exit 1
+fi
 
 tar xzf php-5.2.17.tar.gz
-cd php-5.2.17/
+cd php-5.2.17/ || exit 1
 
 ./configure --with-libdir=lib64 --cache-file=./config.cache --prefix=/usr/local/php-5.2.17 --with-config-file-path=/usr/local/php-5.2.17/etc --disable-debug --with-pic --disable-rpath  --with-bz2 --with-curl --with-freetype-dir=/usr/local/php-5.2.17 --with-png-dir=/usr/local/php-5.2.17 --enable-gd-native-ttf --without-gdbm --with-gettext --with-gmp --with-iconv --with-jpeg-dir=/usr/local/php-5.2.17 --with-openssl --with-pspell --with-pcre-regex --with-zlib --enable-exif --enable-ftp --enable-sockets --enable-sysvsem --enable-sysvshm --enable-sysvmsg --enable-wddx --with-kerberos --with-unixODBC=/usr --enable-shmop --enable-calendar --with-libxml-dir=/usr/local/php-5.2.17 --enable-pcntl --with-imap --with-imap-ssl --enable-mbstring --enable-mbregex --with-gd --enable-bcmath --with-xmlrpc --with-ldap --with-ldap-sasl --with-mysql=/usr --with-mysqli --with-snmp --enable-soap --with-xsl --enable-xmlreader --enable-xmlwriter --enable-pdo --with-pdo-mysql --with-pdo-pgsql --with-pear=/usr/local/php-5.2.17/pear --with-mcrypt --without-pdo-sqlite --with-config-file-scan-dir=/usr/local/php-5.2.17/php.d --enable-fastcgi
 
@@ -32,7 +37,7 @@ if [ $status = 0 ];then
 
 	cp /usr/local/src/php-5.2.17/php.ini-recommended /usr/local/php-5.2.17/etc/php.ini
 
-	curl -s http://mirror.skamasle.com/vestacp/PHP/sk-php52.sh > /usr/local/vesta/data/templates/web/httpd/sk-php52.sh
+	curl -fsS https://raw.githubusercontent.com/Skamasle/sk-php-selector/master/sk-php52.sh -o /usr/local/vesta/data/templates/web/httpd/sk-php52.sh
 
 	ln -s /usr/local/vesta/data/templates/web/httpd/phpfcgid.stpl /usr/local/vesta/data/templates/web/httpd/sk-php52.stpl
 

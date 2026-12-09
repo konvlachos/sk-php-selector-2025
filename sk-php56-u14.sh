@@ -13,10 +13,12 @@ export PHP_FCGI_MAX_REQUESTS=1000
 export PHP_FCGI_CHILDREN=20
 exec  /opt/skamasle/php56/bin/php-cgi
 "
-wrapper_file="$home_dir/$user/web/$domain/cgi-bin/fcgi-starter"
+wrapper_dir="$home_dir/$user/web/$domain/cgi-bin"
+wrapper_file="$wrapper_dir/fcgi-starter"
 
-echo "$wrapper_script" > $wrapper_file
-chown $user:$user $wrapper_file
-chmod -f 751 $wrapper_file
+mkdir -p "$wrapper_dir"
+echo "$wrapper_script" > "$wrapper_file"
+chown "$user:$user" "$wrapper_file"
+chmod -f 751 "$wrapper_file"
 
 exit 0
